@@ -1,7 +1,6 @@
-﻿from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed
+﻿from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Query, Request
+from fastapi import BackgroundTasks, FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 import requests
@@ -49,6 +48,43 @@ def _sync_single_account(email: str, max_results: int, scan_date: str | None) ->
     return {"fetched": len(messages), "new": new_processed, "matched": matched, "warning": None}
 
 
+def _execute_sync(scan_date: str | None = None, accounts: str | None = None) -> dict:
+    all_accounts = list_connected_accounts()
+    if not all_accounts:
+        return {"error": "No Google account connected yet. Click '+ Connect Google Account' first."}
+
+    if accounts:
+        requested = [a.strip() for a in accounts.split(",") if a.strip()]
+        target_accounts = [a for a in all_accounts if a in requested]
+        if not target_accounts:
+            return {"error": "Selected account(s) not found in connected accounts."}
+    else:
+        target_accounts = all_accounts
+
+    total_fetched = 0
+    total_new = 0
+    total_matched = 0
+    warnings = []
+
+    with ThreadPoolExecutor(max_workers=15) as pool:
+        futures = [pool.submit(_sync_single_account, acc, 100, scan_date) for acc in target_accounts]
+        for fut in as_completed(futures):
+            res = fut.result()
+            total_fetched += res["fetched"]
+            total_new += res["new"]
+            total_matched += res["matched"]
+            if res.get("warning"):
+                warnings.append(res["warning"])
+
+    return {
+        "accounts_scanned": len(target_accounts),
+        "fetched": total_fetched,
+        "new_processed": total_new,
+        "interview_or_offer_found": total_matched,
+        "warnings": warnings,
+    }
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
@@ -90,20 +126,7 @@ def get_items(
 
     if date and date.strip():
         target = date.strip()
-        parts = target.split("-")
-        alt_formats = {target}
-        if len(parts) == 3:
-            yyyy, mm, dd = parts
-            alt_formats.update({
-                f"{mm}/{dd}/{yyyy}",
-                f"{dd}/{mm}/{yyyy}",
-                f"{mm}-{dd}-{yyyy}",
-                f"{dd}-{mm}-{yyyy}",
-            })
-        items = [
-            it for it in items
-            if any((it.get("received_date") or "").strip().startswith(fmt) for fmt in alt_formats)
-        ]
+        items = [it for it in items if (it.get("received_date") or "").startswith(target)]
 
     if q and q.strip():
         needle = q.strip().lower()
@@ -118,53 +141,15 @@ def get_items(
     return {"items": items}
 
 
-@app.post("/api/sync")
+@app.api_route("/api/sync", methods=["GET", "POST"])
 def sync_now(
+    background_tasks: BackgroundTasks,
     scan_date: str | None = Query(default=None),
     accounts: str | None = Query(default=None),
 ):
-    all_accounts = list_connected_accounts()
-    if not all_accounts:
-        return {"error": "No Google account connected yet. Click '+ Connect Google Account' first."}
-
-    if accounts:
-        requested = [a.strip() for a in accounts.split(",") if a.strip()]
-        target_accounts = [a for a in all_accounts if a in requested]
-        if not target_accounts:
-            return {"error": "Selected account(s) not found in connected accounts."}
-    else:
-        target_accounts = all_accounts
-
-    total_fetched = 0
-    total_new = 0
-    total_matched = 0
-    warnings = []
-
-    with ThreadPoolExecutor(max_workers=15) as pool:
-        futures = [pool.submit(_sync_single_account, acc, 100, scan_date) for acc in target_accounts]
-        for fut in as_completed(futures):
-            res = fut.result()
-            total_fetched += res["fetched"]
-            total_new += res["new"]
-            total_matched += res["matched"]
-            if res.get("warning"):
-                warnings.append(res["warning"])
-
+    background_tasks.add_task(_execute_sync, scan_date, accounts)
     return {
-        "accounts_scanned": len(target_accounts),
-        "fetched": total_fetched,
-        "new_processed": total_new,
-        "interview_or_offer_found": total_matched,
-        "warnings": warnings,
+        "status": "sync_started",
+        "message": "Background sync triggered successfully.",
     }
-from fastapi.staticfiles import StaticFiles
-
-_STATIC_DIR = Path(__file__).resolve().parent / "static"
-_STATIC_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
-
-from fastapi.staticfiles import StaticFiles
-
-_STATIC_DIR = Path(__file__).resolve().parent / "static"
-_STATIC_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+```[cite: 14]
