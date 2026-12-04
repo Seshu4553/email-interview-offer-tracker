@@ -107,9 +107,17 @@ def get_accounts():
 
 @app.post("/api/accounts/connect")
 def connect_account():
-    email = connect_new_google_account()
-    return {"connected": email, "accounts": list_connected_accounts()}
-
+    try:
+        email = connect_new_google_account()
+        return {"connected": email, "accounts": list_connected_accounts()}
+    except Exception as e:
+        return {
+            "error": (
+                "Cloud server lo browser OAuth connect direct ga run avvadu. "
+                "Local lo connect chesi GMAIL_TOKENS_JSON update cheyyandi: "
+                f"({e})"
+            )
+        }
 
 @app.get("/api/items")
 def get_items(
