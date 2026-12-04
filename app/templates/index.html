@@ -3,225 +3,157 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interview & Offer Tracker</title>
+  <meta name="theme-color" content="#0f172a" />
+  <title>Email Interview & Offer Tracker</title>
+  <link rel="manifest" href="/static/manifest.json" />
   <style>
-    body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
-    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    button, input[type="date"], input[type="text"] {
-      padding: 9px 14px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 14px;
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    h2 { margin: 0; font-size: 22px; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, input[type="date"], input[type="text"], select {
+      padding: 9px 13px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      background: #fff;
+      color: #0f172a;
     }
     button { border: none; cursor: pointer; font-weight: 600; }
     .btn-sync { background: #2563eb; color: #fff; }
     .btn-connect { background: #0f766e; color: #fff; }
     .btn-filter { background: #e2e8f0; color: #0f172a; }
     .btn-filter.active { background: #1e293b; color: #fff; }
-    .filters { display: flex; gap: 8px; margin: 16px 0; flex-wrap: wrap; align-items: center; }
-
-    /* Multi-select Account Picker */
-    .acc-picker { position: relative; display: inline-block; }
-    .acc-btn {
-      background: #fff; color: #0f172a; border: 1px solid #cbd5e1;
-      padding: 9px 14px; border-radius: 6px; font-weight: 600; min-width: 240px; text-align: left;
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+      align-items: center;
     }
-    .acc-menu {
-      display: none; position: absolute; top: 42px; left: 0; width: 340px;
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); z-index: 500; padding: 10px;
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
     }
-    .acc-menu.open { display: block; }
-    .acc-search { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 8px 10px; }
-    .acc-quick { display: flex; gap: 6px; margin-bottom: 8px; }
-    .acc-quick button { padding: 5px 10px; font-size: 12px; background: #f1f5f9; color: #0f172a; }
-    .acc-list { max-height: 220px; overflow-y: auto; border-top: 1px solid #e2e8f0; padding-top: 6px; }
-    .acc-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 6px 4px; font-size: 13px; border-bottom: 1px solid #f1f5f9;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
     }
-    .acc-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; overflow: hidden; text-overflow: ellipsis; }
-    .only-link { color: #2563eb; font-size: 12px; cursor: pointer; font-weight: 600; padding-left: 8px; }
-
-    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
-    th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; font-size: 14px; }
-    th { background: #f1f5f9; }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: #eff6ff; }
-    .badge-Interview { background: #dbeafe; color: #1d4ed8; padding: 4px 8px; border-radius: 999px; font-weight: 600; }
-    .badge-Offer { background: #dcfce7; color: #15803d; padding: 4px 8px; border-radius: 999px; font-weight: 600; }
-    .badge-Other { background: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 999px; }
-    #status { font-size: 14px; color: #334155; margin-top: 8px; }
-
-    .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
-      justify-content: center; align-items: center; z-index: 1000; padding: 16px;
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 13.5px;
+      vertical-align: top;
     }
-    .modal-card {
-      background: #fff; max-width: 680px; width: 100%; border-radius: 10px;
-      padding: 20px 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    th { background: #f1f5f9; font-weight: 700; }
+    .badge-Interview {
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-block;
     }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-close { background: #e2e8f0; color: #0f172a; padding: 6px 12px; border-radius: 6px; }
-    .meta-row { font-size: 13px; color: #475569; margin-bottom: 6px; word-break: break-word; }
-    .modal-body {
-      margin-top: 12px; padding: 14px; background: #f8fafc; border: 1px solid #e2e8f0;
-      border-radius: 8px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; max-height: 320px; overflow-y: auto;
+    .badge-Offer {
+      background: #dcfce7;
+      color: #15803d;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .badge-Other {
+      background: #f1f5f9;
+      color: #475569;
+      padding: 4px 8px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    #status {
+      font-size: 13.5px;
+      color: #334155;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+    .warning-text {
+      color: #b45309;
+      margin-top: 4px;
+      font-size: 13px;
     }
   </style>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111827">
-<link rel="manifest" href="/static/manifest.json">
 </head>
 <body>
   <div class="top">
     <h2>Email Interview & Offer Tracker</h2>
     <div class="actions">
       <button class="btn-connect" onclick="connectAccount()">+ Connect Google Account</button>
-      <input type="date" id="scanDate" title="Select exact date to scan or filter" />
-      <button class="btn-sync" onclick="syncNow()">Scan / Sync</button>
+      <input type="date" id="scanDate" title="Select date to scan or filter" />
+      <button class="btn-sync" id="syncBtn" onclick="syncNow()">Scan / Sync</button>
     </div>
   </div>
+
   <div id="status">Ready.</div>
+  <div id="warnings" class="warning-text"></div>
 
   <div class="filters">
-    <button class="btn-filter active" id="btn-all" onclick="setCategory(null, this)">All</button>
-    <button class="btn-filter" id="btn-int" onclick="setCategory('Interview', this)">Interviews</button>
-    <button class="btn-filter" id="btn-off" onclick="setCategory('Offer', this)">Offers</button>
-
-    <!-- Multi-account Search & Checkbox Selector -->
-    <div class="acc-picker" id="accPicker">
-      <button type="button" class="acc-btn" id="accToggleBtn" onclick="toggleAccMenu()">
-        All Connected Accounts (0) ▾
-      </button>
-      <div class="acc-menu" id="accMenu">
-        <input type="text" class="acc-search" id="accSearchInput" placeholder="Search mail address..." oninput="renderAccountList()" />
-        <div class="acc-quick">
-          <button type="button" onclick="selectAllAccounts()">All Accounts</button>
-          <button type="button" onclick="clearAllAccounts()">Clear</button>
-        </div>
-        <div class="acc-list" id="accList"></div>
-      </div>
-    </div>
-
-    <input type="text" id="mailSearch" placeholder="Search company, subject, keyword..." oninput="loadItems()" />
+    <button class="btn-filter active" id="cat-all" onclick="setCategory(null, 'cat-all')">All</button>
+    <button class="btn-filter" id="cat-interview" onclick="setCategory('Interview', 'cat-interview')">Interviews</button>
+    <button class="btn-filter" id="cat-offer" onclick="setCategory('Offer', 'cat-offer')">Offers</button>
+    <select id="accountFilter" onchange="loadItems()">
+      <option value="">All Connected Accounts</option>
+    </select>
+    <input type="text" id="searchBox" placeholder="Search company, subject, keyword..." oninput="loadItems()" />
     <button class="btn-filter" onclick="clearDate()">Clear Date</button>
   </div>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Date</th>
-        <th>Account</th>
-        <th>Category</th>
-        <th>Company</th>
-        <th>Subject</th>
-        <th>Summary</th>
-      </tr>
-    </thead>
-    <tbody id="rows"></tbody>
-  </table>
-
-  <div id="emailModal" class="modal-backdrop" onclick="if(event.target.id==='emailModal') closeModal()">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 id="modalSubject" style="margin: 0; font-size: 18px;">Email Details</h3>
-        <button class="modal-close" onclick="closeModal()">Close</button>
-      </div>
-      <div class="meta-row"><strong>Account:</strong> <span id="modalAccount">-</span></div>
-      <div class="meta-row"><strong>Date:</strong> <span id="modalDate">-</span> | <strong>Category:</strong> <span id="modalCategory">-</span></div>
-      <div class="meta-row"><strong>Company:</strong> <span id="modalCompany">-</span></div>
-      <div class="meta-row"><strong>Sender:</strong> <span id="modalSender">-</span></div>
-      <div class="modal-body" id="modalSummary">-</div>
-    </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Account</th>
+          <th>Category</th>
+          <th>Company</th>
+          <th>Subject</th>
+          <th>Summary</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
   </div>
 
   <script>
     let currentCategory = null;
-    let currentItems = [];
-    let allAccounts = [];
-    let selectedAccounts = new Set();
 
-    function toggleAccMenu() {
-      document.getElementById('accMenu').classList.toggle('open');
-    }
-
-    document.addEventListener('click', (e) => {
-      const picker = document.getElementById('accPicker');
-      if (picker && !picker.contains(e.target)) {
-        document.getElementById('accMenu').classList.remove('open');
-      }
-    });
-
-    function updateAccButtonLabel() {
-      const btn = document.getElementById('accToggleBtn');
-      if (allAccounts.length === 0) {
-        btn.textContent = 'No Accounts Connected ▾';
-      } else if (selectedAccounts.size === allAccounts.length) {
-        btn.textContent = `All Accounts (${allAccounts.length}) ▾`;
-      } else if (selectedAccounts.size === 1) {
-        btn.textContent = `${Array.from(selectedAccounts)[0]} ▾`;
-      } else {
-        btn.textContent = `${selectedAccounts.size} of ${allAccounts.length} Accounts Selected ▾`;
-      }
-    }
-
-    function renderAccountList() {
-      const q = (document.getElementById('accSearchInput').value || '').toLowerCase();
-      const listEl = document.getElementById('accList');
-      listEl.innerHTML = '';
-
-      const filtered = allAccounts.filter(a => a.toLowerCase().includes(q));
-      for (const acc of filtered) {
-        const row = document.createElement('div');
-        row.className = 'acc-item';
-
-        const lbl = document.createElement('label');
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = selectedAccounts.has(acc);
-        cb.onchange = () => {
-          if (cb.checked) selectedAccounts.add(acc);
-          else selectedAccounts.delete(acc);
-          updateAccButtonLabel();
-          loadItems();
-        };
-        const span = document.createElement('span');
-        span.textContent = acc;
-        lbl.appendChild(cb);
-        lbl.appendChild(span);
-
-        const onlyBtn = document.createElement('span');
-        onlyBtn.className = 'only-link';
-        onlyBtn.textContent = 'Only';
-        onlyBtn.onclick = () => {
-          selectedAccounts = new Set([acc]);
-          updateAccButtonLabel();
-          renderAccountList();
-          loadItems();
-        };
-
-        row.appendChild(lbl);
-        row.appendChild(onlyBtn);
-        listEl.appendChild(row);
-      }
-      updateAccButtonLabel();
-    }
-
-    function selectAllAccounts() {
-      selectedAccounts = new Set(allAccounts);
-      renderAccountList();
-      loadItems();
-    }
-
-    function clearAllAccounts() {
-      selectedAccounts.clear();
-      renderAccountList();
-      loadItems();
-    }
-
-    function setCategory(cat, btnEl) {
+    function setCategory(cat, btnId) {
       currentCategory = cat;
-      document.querySelectorAll('.filters .btn-filter').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
+      document.querySelectorAll('.filters .btn-filter[id^="cat-"]').forEach((btn) => {
+        btn.classList.remove('active');
+      });
+      const activeBtn = document.getElementById(btnId);
+      if (activeBtn) activeBtn.classList.add('active');
       loadItems();
     }
 
@@ -230,119 +162,153 @@
       loadItems();
     }
 
-    function openModal(index) {
-      const item = currentItems[index];
-      if (!item) return;
-      document.getElementById('modalSubject').textContent = item.subject || '(No Subject)';
-      document.getElementById('modalAccount').textContent = item.account_email || '-';
-      document.getElementById('modalDate').textContent = item.received_date || '-';
-      document.getElementById('modalCategory').textContent = item.category || '-';
-      document.getElementById('modalCompany').textContent = item.company || '-';
-      document.getElementById('modalSender').textContent = item.sender || '-';
-      document.getElementById('modalSummary').textContent = item.summary || '(No content)';
-      document.getElementById('emailModal').style.display = 'flex';
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function closeModal() {
-      document.getElementById('emailModal').style.display = 'none';
-    }
-
-    async function loadAccounts(selectAllByDefault = true) {
-      const res = await fetch('/api/accounts');
-      const data = await res.json();
-      allAccounts = data.accounts || [];
-      if (selectAllByDefault) {
-        selectedAccounts = new Set(allAccounts);
+    async function loadAccounts() {
+      try {
+        const res = await fetch('/api/accounts');
+        const data = await res.json();
+        const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+        const sel = document.getElementById('accountFilter');
+        const previousVal = sel.value;
+        sel.innerHTML = `<option value="">All Connected Accounts (${accounts.length})</option>`;
+        for (const acc of accounts) {
+          const opt = document.createElement('option');
+          opt.value = acc;
+          opt.textContent = acc;
+          sel.appendChild(opt);
+        }
+        if (previousVal && accounts.includes(previousVal)) {
+          sel.value = previousVal;
+        }
+      } catch (err) {
+        console.error('Failed to load accounts:', err);
       }
-      renderAccountList();
     }
 
     async function connectAccount() {
       const statusEl = document.getElementById('status');
-      statusEl.textContent = 'Opening Google sign-in in Chrome...';
-      const res = await fetch('/api/accounts/connect', { method: 'POST' });
-      const data = await res.json();
-      statusEl.textContent = `Connected: ${data.connected} (Total accounts: ${data.accounts.length})`;
-      await loadAccounts(true);
-      await loadItems();
+      statusEl.textContent = 'Opening Google sign-in...';
+      try {
+        const res = await fetch('/api/accounts/connect', { method: 'POST' });
+        const data = await res.json();
+        if (data.error) {
+          statusEl.textContent = data.error;
+          return;
+        }
+        const total = Array.isArray(data.accounts) ? data.accounts.length : 0;
+        statusEl.textContent = `Connected: ${data.connected || 'account'} (Total accounts: ${total})`;
+        await loadAccounts();
+        await loadItems();
+      } catch (err) {
+        statusEl.textContent = `Connect failed: ${err.message}`;
+      }
     }
 
     async function loadItems() {
-      const tbody = document.getElementById('rows');
-      if (allAccounts.length > 0 && selectedAccounts.size === 0) {
-        currentItems = [];
-        tbody.innerHTML = '';
-        return;
-      }
-
       const params = new URLSearchParams();
       if (currentCategory) params.set('category', currentCategory);
+
       const dateVal = document.getElementById('scanDate').value;
       if (dateVal) params.set('date', dateVal);
-      if (selectedAccounts.size > 0 && selectedAccounts.size < allAccounts.length) {
-        params.set('accounts', Array.from(selectedAccounts).join(','));
-      }
-      const qVal = document.getElementById('mailSearch').value;
-      if (qVal && qVal.trim()) params.set('q', qVal.trim());
+
+      const accVal = document.getElementById('accountFilter').value;
+      if (accVal) params.set('accounts', accVal);
+
+      const qVal = document.getElementById('searchBox').value.trim();
+      if (qVal) params.set('q', qVal);
 
       const res = await fetch('/api/items?' + params.toString());
       const data = await res.json();
-      currentItems = data.items || [];
+      const items = Array.isArray(data.items) ? data.items : [];
+      const tbody = document.getElementById('rows');
       tbody.innerHTML = '';
 
-      currentItems.forEach((item, idx) => {
+      for (const item of items) {
+        const cat = item.category || 'Other';
         const tr = document.createElement('tr');
-        tr.onclick = () => openModal(idx);
         tr.innerHTML = `
-          <td>${item.received_date || '-'}</td>
-          <td>${item.account_email || '-'}</td>
-          <td><span class="badge-${item.category}">${item.category}</span></td>
-          <td>${item.company || '-'}</td>
-          <td>${item.subject || '-'}</td>
-          <td>${item.summary || '-'}</td>
+          <td>${escapeHtml(item.received_date || '-')}</td>
+          <td>${escapeHtml(item.account_email || '-')}</td>
+          <td><span class="badge-${escapeHtml(cat)}">${escapeHtml(cat)}</span></td>
+          <td>${escapeHtml(item.company || '-')}</td>
+          <td>${escapeHtml(item.subject || '-')}</td>
+          <td>${escapeHtml(item.summary || '-')}</td>
         `;
         tbody.appendChild(tr);
-      });
+      }
     }
 
     document.getElementById('scanDate').addEventListener('change', loadItems);
 
     async function syncNow() {
       const statusEl = document.getElementById('status');
-      if (allAccounts.length > 0 && selectedAccounts.size === 0) {
-        statusEl.textContent = 'Please select at least 1 account from the dropdown before scanning.';
-        return;
-      }
+      const warnEl = document.getElementById('warnings');
+      const syncBtn = document.getElementById('syncBtn');
+      warnEl.textContent = '';
 
       const dateVal = document.getElementById('scanDate').value;
-      const isAll = selectedAccounts.size === allAccounts.length;
-      const label = isAll ? `all ${allAccounts.length} accounts` : `${selectedAccounts.size} selected account(s)`;
+      const accVal = document.getElementById('accountFilter').value;
 
       statusEl.textContent = dateVal
-        ? `Scanning ${label} for ${dateVal}...`
-        : `Scanning latest emails for ${label}...`;
+        ? `Starting sync for ${dateVal}...`
+        : 'Starting sync across connected accounts...';
 
-      const params = new URLSearchParams();
-      if (dateVal) params.set('scan_date', dateVal);
-      if (!isAll) params.set('accounts', Array.from(selectedAccounts).join(','));
+      syncBtn.disabled = true;
+      try {
+        const params = new URLSearchParams();
+        if (dateVal) params.set('scan_date', dateVal);
+        if (accVal) params.set('accounts', accVal);
 
-      const url = params.toString() ? `/api/sync?${params.toString()}` : '/api/sync';
-      const res = await fetch(url, { method: 'POST' });
-      const info = await res.json();
+        const qs = params.toString();
+        const url = qs ? `/api/sync?${qs}` : '/api/sync';
+        const res = await fetch(url, { method: 'POST' });
+        const info = await res.json();
 
-      if (info.error) {
-        statusEl.textContent = info.error;
-        return;
+        if (info.error) {
+          statusEl.textContent = info.error;
+          return;
+        }
+
+        if (info.status === 'sync_started') {
+          statusEl.textContent = 'Background sync started! Refreshing table shortly...';
+          setTimeout(() => {
+            loadItems();
+          }, 5000);
+          setTimeout(() => {
+            loadItems();
+            statusEl.textContent = 'Sync completed & list updated.';
+          }, 12000);
+          return;
+        }
+
+        const accScanned = info.accounts_scanned ?? 0;
+        const fetched = info.fetched ?? 0;
+        const newProcessed = info.new_processed ?? 0;
+        const matched = info.interview_or_offer_found ?? 0;
+
+        statusEl.textContent = `Scanned ${accScanned} account(s) | Fetched: ${fetched} | New: ${newProcessed} | Interview/Offer: ${matched}`;
+
+        if (Array.isArray(info.warnings) && info.warnings.length > 0) {
+          warnEl.textContent = info.warnings.join(' | ');
+        }
+
+        await loadItems();
+      } catch (err) {
+        statusEl.textContent = `Sync request failed: ${err.message}`;
+      } finally {
+        syncBtn.disabled = false;
       }
-      const warnText = info.warnings && info.warnings.length ? ` | Note: ${info.warnings.join('; ')}` : '';
-      statusEl.textContent = `Scanned ${info.accounts_scanned} account(s) | Fetched: ${info.fetched} | New: ${info.new_processed} | Interview/Offer: ${info.interview_or_offer_found}${warnText}`;
-      await loadItems();
     }
 
-    (async () => {
-      await loadAccounts(true);
-      await loadItems();
-    })();
+    loadAccounts();
+    loadItems();
   </script>
 </body>
 </html>
