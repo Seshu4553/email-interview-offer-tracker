@@ -152,4 +152,3 @@ def sync_now(
         "status": "sync_started",
         "message": "Background sync triggered successfully.",
     }
-```[cite: 14]
