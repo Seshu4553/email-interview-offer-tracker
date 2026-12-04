@@ -1,0 +1,9 @@
+﻿{
+  "name": "Interview & Offer Tracker",
+  "short_name": "OfferTracker",
+  "start_url": "/?view=shared",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111827",
+  "icons": []
+}
