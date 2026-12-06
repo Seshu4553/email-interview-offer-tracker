@@ -3,16 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Email Interview & Offer Tracker</title>
+  <meta name="theme-color" content="#071324" />
+  <title>GEN IT HUB — Email Interview & Offer Tracker</title>
   <link rel="manifest" href="/static/manifest.json" />
   <style>
     * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      margin: 20px;
-      background: #f8fafc;
-      color: #0f172a;
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 0;
+      padding: 18px 20px;
+      min-height: 100vh;
+      background-color: #06101e;
+      background-image:
+        linear-gradient(180deg, rgba(6, 16, 30, 0.42) 0%, rgba(7, 20, 38, 0.56) 100%),
+        url("/static/wallpaper.png?v=2");
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      color: #f1f5f9;
+    }
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
     }
     .top {
       display: flex;
@@ -20,8 +33,33 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+      padding: 14px 18px;
+      background: rgba(11, 25, 46, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
     }
-    h2 { margin: 0; font-size: 22px; }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-tag {
+      background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+      color: #04101d;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    h2 {
+      margin: 0;
+      font-size: 21px;
+      color: #f8fafc;
+    }
     .actions {
       display: flex;
       gap: 10px;
@@ -30,33 +68,50 @@
     }
     button, input[type="date"], input[type="text"] {
       padding: 9px 13px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      font-size: 14px;
-      background: #fff;
-      color: #0f172a;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 13.5px;
+      background: rgba(15, 33, 58, 0.92);
+      color: #f8fafc;
     }
-    button { border: none; cursor: pointer; font-weight: 600; }
+    input::placeholder { color: #94a3b8; }
+    button { border: none; cursor: pointer; font-weight: 600; transition: transform 0.12s ease, opacity 0.15s ease; }
+    button:hover { opacity: 0.94; }
     .btn-sync { background: #2563eb; color: #fff; }
     .btn-connect { background: #0f766e; color: #fff; }
-    .btn-filter { background: #e2e8f0; color: #0f172a; }
-    .btn-filter.active { background: #1e293b; color: #fff; }
+    .btn-filter {
+      background: rgba(15, 33, 58, 0.88);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .btn-filter.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
     .filters {
       display: flex;
       gap: 8px;
       margin: 14px 0;
       flex-wrap: wrap;
       align-items: center;
+      padding: 10px 12px;
+      background: rgba(11, 25, 46, 0.80);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 10px;
+      position: relative;
+      z-index: 20;
     }
 
     /* Multi-select Account Picker */
     .acc-picker { position: relative; display: inline-block; }
     .acc-btn {
-      background: #fff;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
+      background: rgba(15, 33, 58, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 9px 14px;
-      border-radius: 6px;
+      border-radius: 7px;
       font-weight: 600;
       min-width: 240px;
       text-align: left;
@@ -64,15 +119,16 @@
     .acc-menu {
       display: none;
       position: absolute;
-      top: 42px;
+      top: 44px;
       left: 0;
       width: 350px;
       max-width: 92vw;
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-      z-index: 500;
+      background: #0b192e;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 9px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      z-index: 900;
       padding: 10px;
     }
     .acc-menu.open { display: block; }
@@ -90,13 +146,13 @@
     .acc-quick button {
       padding: 5px 10px;
       font-size: 12px;
-      background: #f1f5f9;
-      color: #0f172a;
+      background: #1e293b;
+      color: #f8fafc;
     }
     .acc-list {
       max-height: 220px;
       overflow-y: auto;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
       padding-top: 6px;
     }
     .acc-item {
@@ -105,7 +161,7 @@
       align-items: center;
       padding: 6px 4px;
       font-size: 13px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
     }
     .acc-item label {
       display: flex;
@@ -117,7 +173,7 @@
       text-overflow: ellipsis;
     }
     .only-link {
-      color: #2563eb;
+      color: #38bdf8;
       font-size: 12px;
       cursor: pointer;
       font-weight: 600;
@@ -125,28 +181,108 @@
       flex-shrink: 0;
     }
 
+    /* Candidates Summary Drawer / Panel */
+    .candidates-panel {
+      display: none;
+      margin-bottom: 14px;
+      padding: 14px 16px;
+      background: rgba(11, 25, 46, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(45, 212, 191, 0.35);
+      border-radius: 10px;
+      position: relative;
+      z-index: 10;
+    }
+    .candidates-panel.open { display: block; }
+    .candidates-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .candidates-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 33, 58, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #f8fafc;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .cand-chip.active {
+      background: #0d9488;
+      border-color: #5eead4;
+      color: #ffffff;
+    }
+    .cand-count-pill {
+      background: rgba(255, 255, 255, 0.16);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* Gmail-style readable row list inside glass table */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
-      background: #fff;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
+      background: rgba(248, 250, 252, 0.92);
+      color: #0f172a;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+      position: relative;
+      z-index: 5;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 720px;
+      min-width: 820px;
     }
     th, td {
-      padding: 11px 12px;
+      padding: 10px 12px;
       border-bottom: 1px solid #e2e8f0;
       text-align: left;
       font-size: 13.5px;
       vertical-align: top;
+      color: #0f172a;
     }
-    th { background: #f1f5f9; font-weight: 700; }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: #eff6ff; }
+    th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    tbody tr {
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.88);
+    }
+    tbody tr:hover { background: #e0f2fe; }
+    .sub-meta {
+      display: block;
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .fwd-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
     .badge-Interview {
       background: #dbeafe;
       color: #1d4ed8;
@@ -163,6 +299,14 @@
       font-weight: 600;
       display: inline-block;
     }
+    .badge-Documents {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-block;
+    }
     .badge-Other {
       background: #f1f5f9;
       color: #475569;
@@ -172,12 +316,13 @@
     }
     #status {
       font-size: 13.5px;
-      color: #334155;
+      color: #f8fafc;
       margin-top: 8px;
       min-height: 20px;
+      text-shadow: 0 1px 5px rgba(0, 0, 0, 0.8);
     }
     .warning-text {
-      color: #b45309;
+      color: #fcd34d;
       margin-top: 4px;
       font-size: 13px;
     }
@@ -186,19 +331,20 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(2, 6, 23, 0.72);
       justify-content: center;
       align-items: center;
       z-index: 1000;
       padding: 16px;
     }
     .modal-card {
-      background: #fff;
-      max-width: 680px;
+      background: #ffffff;
+      color: #0f172a;
+      max-width: 700px;
       width: 100%;
       border-radius: 10px;
       padding: 20px 24px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
     }
     .modal-header {
       display: flex;
@@ -215,7 +361,7 @@
     }
     .meta-row {
       font-size: 13px;
-      color: #475569;
+      color: #334155;
       margin-bottom: 6px;
       word-break: break-word;
     }
@@ -230,61 +376,86 @@
       white-space: pre-wrap;
       max-height: 320px;
       overflow-y: auto;
+      color: #0f172a;
     }
   </style>
 </head>
 <body>
-  <div class="top">
-    <h2>Email Interview & Offer Tracker</h2>
-    <div class="actions">
-      <button class="btn-connect" onclick="connectAccount()">+ Connect Google Account</button>
-      <input type="date" id="scanDate" title="Select exact date to scan or filter" />
-      <button class="btn-sync" id="syncBtn" onclick="syncNow()">Scan / Sync</button>
-    </div>
-  </div>
-
-  <div id="status">Ready.</div>
-  <div id="warnings" class="warning-text"></div>
-
-  <div class="filters">
-    <button class="btn-filter active" id="btn-all" onclick="setCategory(null, this)">All</button>
-    <button class="btn-filter" id="btn-int" onclick="setCategory('Interview', this)">Interviews</button>
-    <button class="btn-filter" id="btn-off" onclick="setCategory('Offer', this)">Offers</button>
-
-    <!-- Multi-account Search & Checkbox Selector -->
-    <div class="acc-picker" id="accPicker">
-      <button type="button" class="acc-btn" id="accToggleBtn" onclick="toggleAccMenu()">
-        All Connected Accounts (0) ▾
-      </button>
-      <div class="acc-menu" id="accMenu">
-        <input type="text" class="acc-search" id="accSearchInput" placeholder="Search mail address..." oninput="renderAccountList()" />
-        <div class="acc-quick">
-          <button type="button" onclick="selectAllAccounts()">All Accounts</button>
-          <button type="button" onclick="selectFilteredAccounts()">Select Filtered</button>
-          <button type="button" onclick="clearAllAccounts()">Clear</button>
-        </div>
-        <div class="acc-list" id="accList"></div>
+  <div class="shell">
+    <div class="top">
+      <div class="brand-wrap">
+        <span class="brand-tag">GEN IT HUB</span>
+        <h2>Email Interview &amp; Offer Tracker</h2>
+      </div>
+      <div class="actions">
+        <button class="btn-connect" onclick="connectAccount()">+ Connect Google Account</button>
+        <input type="date" id="scanDate" title="Select exact date to scan or filter" />
+        <button class="btn-sync" id="syncBtn" onclick="syncNow()">Scan / Sync</button>
       </div>
     </div>
 
-    <input type="text" id="mailSearch" placeholder="Search company, subject, keyword..." oninput="loadItems()" />
-    <button class="btn-filter" onclick="clearDate()">Clear Date</button>
-  </div>
+    <div id="status">Ready.</div>
+    <div id="warnings" class="warning-text"></div>
 
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Account</th>
-          <th>Category</th>
-          <th>Company</th>
-          <th>Subject</th>
-          <th>Summary</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div class="filters">
+      <button class="btn-filter active" id="btn-all" onclick="setCategory(null, this)">All</button>
+      <button class="btn-filter" id="btn-int" onclick="setCategory('Interview', this)">Interviews</button>
+      <button class="btn-filter" id="btn-off" onclick="setCategory('Offer', this)">Offers</button>
+      <button class="btn-filter" id="btn-doc" onclick="setCategory('Documents', this)">Documents</button>
+      <button class="btn-filter" id="btn-cand" onclick="toggleCandidatesPanel(this)">
+        Candidates <span id="candBadgeCount">(0)</span>
+      </button>
+
+      <!-- Multi-account Search & Checkbox Selector -->
+      <div class="acc-picker" id="accPicker">
+        <button type="button" class="acc-btn" id="accToggleBtn" onclick="toggleAccMenu()">
+          All Connected Accounts (0) ▾
+        </button>
+        <div class="acc-menu" id="accMenu">
+          <input type="text" class="acc-search" id="accSearchInput" placeholder="Search mail address..." oninput="renderAccountList()" />
+          <div class="acc-quick">
+            <button type="button" onclick="selectAllAccounts()">All Accounts</button>
+            <button type="button" onclick="selectFilteredAccounts()">Select Filtered</button>
+            <button type="button" onclick="clearAllAccounts()">Clear</button>
+          </div>
+          <div class="acc-list" id="accList"></div>
+        </div>
+      </div>
+
+      <input type="text" id="mailSearch" placeholder="Search candidate, company, subject..." oninput="loadItems()" />
+      <button class="btn-filter" onclick="clearDate()">Clear Date</button>
+    </div>
+
+    <!-- Candidates Count & Filterable List Panel -->
+    <div id="candidatesPanel" class="candidates-panel">
+      <div class="candidates-head">
+        <div>
+          <strong id="candidatesSummaryTitle">Candidates with Mails: 0</strong>
+          <span id="selectedCandidateNote" style="margin-left: 10px; font-size: 12.5px; color: #5eead4;"></span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="btn-filter" onclick="clearSelectedCandidate()">Show All Candidates</button>
+          <button type="button" class="btn-filter" onclick="closeCandidatesPanel()">Hide List</button>
+        </div>
+      </div>
+      <div id="candidatesList" class="candidates-grid"></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Candidate / Account</th>
+            <th>Category</th>
+            <th>Company</th>
+            <th>Subject</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
   </div>
 
   <div id="emailModal" class="modal-backdrop" onclick="if(event.target.id==='emailModal') closeModal()">
@@ -293,6 +464,7 @@
         <h3 id="modalSubject" style="margin: 0; font-size: 18px;">Email Details</h3>
         <button class="modal-close" onclick="closeModal()">Close</button>
       </div>
+      <div class="meta-row"><strong>Candidate:</strong> <span id="modalCandidate">-</span></div>
       <div class="meta-row"><strong>Account:</strong> <span id="modalAccount">-</span></div>
       <div class="meta-row"><strong>Date:</strong> <span id="modalDate">-</span> | <strong>Category:</strong> <span id="modalCategory">-</span></div>
       <div class="meta-row"><strong>Company:</strong> <span id="modalCompany">-</span></div>
@@ -306,9 +478,16 @@
     let currentItems = [];
     let allAccounts = [];
     let selectedAccounts = new Set();
+    let selectedCandidate = null;
+    let candidatesPanelOpen = false;
 
     function toggleAccMenu() {
-      document.getElementById('accMenu').classList.toggle('open');
+      const menu = document.getElementById('accMenu');
+      const willOpen = !menu.classList.contains('open');
+      if (willOpen && candidatesPanelOpen) {
+        closeCandidatesPanel();
+      }
+      menu.classList.toggle('open', willOpen);
     }
 
     document.addEventListener('click', (e) => {
@@ -400,9 +579,90 @@
 
     function setCategory(cat, btnEl) {
       currentCategory = cat;
-      document.querySelectorAll('.filters .btn-filter').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.filters .btn-filter').forEach(b => {
+        if (b.id !== 'btn-cand') b.classList.remove('active');
+      });
       if (btnEl) btnEl.classList.add('active');
       loadItems();
+    }
+
+    function toggleCandidatesPanel(btnEl) {
+      document.getElementById('accMenu').classList.remove('open');
+      candidatesPanelOpen = !candidatesPanelOpen;
+      const panel = document.getElementById('candidatesPanel');
+      panel.classList.toggle('open', candidatesPanelOpen);
+      if (btnEl) btnEl.classList.toggle('active', candidatesPanelOpen || Boolean(selectedCandidate));
+    }
+
+    function closeCandidatesPanel() {
+      candidatesPanelOpen = false;
+      document.getElementById('candidatesPanel').classList.remove('open');
+      if (!selectedCandidate) {
+        document.getElementById('btn-cand').classList.remove('active');
+      }
+    }
+
+    function clearSelectedCandidate() {
+      selectedCandidate = null;
+      document.getElementById('selectedCandidateNote').textContent = '';
+      if (!candidatesPanelOpen) {
+        document.getElementById('btn-cand').classList.remove('active');
+      }
+      renderCandidatesFromItems(currentItems);
+      renderRows(currentItems);
+    }
+
+    function deriveCandidateLabel(item) {
+      const direct = (item.candidate_name || '').trim();
+      if (direct) return direct;
+      const sender = (item.sender || '').trim();
+      const ltIdx = sender.indexOf('<');
+      if (ltIdx > 0) {
+        const clean = sender.slice(0, ltIdx).replace(/["']/g, '').trim();
+        if (clean) return clean;
+      }
+      return (item.account_email || sender || 'Unknown Candidate').trim();
+    }
+
+    function renderCandidatesFromItems(items) {
+      const map = new Map();
+      for (const item of items) {
+        const label = deriveCandidateLabel(item);
+        const entry = map.get(label) || { name: label, count: 0 };
+        entry.count += 1;
+        map.set(label, entry);
+      }
+
+      const list = Array.from(map.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      document.getElementById('candBadgeCount').textContent = `(${list.length})`;
+      document.getElementById('candidatesSummaryTitle').textContent = `Candidates with Mails: ${list.length}`;
+
+      const container = document.getElementById('candidatesList');
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<span style="font-size: 13px; color: #94a3b8;">No candidates found for current filters.</span>';
+        return;
+      }
+
+      for (const cand of list) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cand-chip' + (selectedCandidate === cand.name ? ' active' : '');
+        chip.innerHTML = `<span>${cand.name}</span><span class="cand-count-pill">${cand.count}</span>`;
+        chip.onclick = () => {
+          if (selectedCandidate === cand.name) {
+            clearSelectedCandidate();
+          } else {
+            selectedCandidate = cand.name;
+            document.getElementById('btn-cand').classList.add('active');
+            document.getElementById('selectedCandidateNote').textContent = `Filtered by: ${cand.name} (${cand.count} mail${cand.count === 1 ? '' : 's'})`;
+            renderCandidatesFromItems(currentItems);
+            renderRows(currentItems);
+          }
+        };
+        container.appendChild(chip);
+      }
     }
 
     function clearDate() {
@@ -414,6 +674,7 @@
       const item = currentItems[index];
       if (!item) return;
       document.getElementById('modalSubject').textContent = item.subject || '(No Subject)';
+      document.getElementById('modalCandidate').textContent = deriveCandidateLabel(item);
       document.getElementById('modalAccount').textContent = item.account_email || '-';
       document.getElementById('modalDate').textContent = item.received_date || '-';
       document.getElementById('modalCategory').textContent = item.category || '-';
@@ -462,11 +723,43 @@
       }
     }
 
+    function renderRows(items) {
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+
+      const filtered = selectedCandidate
+        ? items.filter(it => deriveCandidateLabel(it) === selectedCandidate)
+        : items;
+
+      filtered.forEach((item) => {
+        const originalIdx = currentItems.indexOf(item);
+        const cat = item.category || 'Other';
+        const candLabel = deriveCandidateLabel(item);
+        const fwdBadge = item.is_forwarded ? '<span class="fwd-tag">FWD</span>' : '';
+
+        const tr = document.createElement('tr');
+        tr.onclick = () => openModal(originalIdx >= 0 ? originalIdx : 0);
+        tr.innerHTML = `
+          <td>${item.received_date || '-'}</td>
+          <td>
+            <strong>${candLabel}</strong>
+            <span class="sub-meta">${item.account_email || '-'}</span>
+          </td>
+          <td><span class="badge-${cat}">${cat}</span></td>
+          <td>${item.company || '-'}${fwdBadge}</td>
+          <td>${item.subject || '-'}</td>
+          <td>${item.summary || '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     async function loadItems() {
       const tbody = document.getElementById('rows');
       if (allAccounts.length > 0 && selectedAccounts.size === 0) {
         currentItems = [];
         tbody.innerHTML = '';
+        renderCandidatesFromItems([]);
         return;
       }
 
@@ -483,22 +776,14 @@
       const res = await fetch('/api/items?' + params.toString());
       const data = await res.json();
       currentItems = Array.isArray(data.items) ? data.items : [];
-      tbody.innerHTML = '';
 
-      currentItems.forEach((item, idx) => {
-        const cat = item.category || 'Other';
-        const tr = document.createElement('tr');
-        tr.onclick = () => openModal(idx);
-        tr.innerHTML = `
-          <td>${item.received_date || '-'}</td>
-          <td>${item.account_email || '-'}</td>
-          <td><span class="badge-${cat}">${cat}</span></td>
-          <td>${item.company || '-'}</td>
-          <td>${item.subject || '-'}</td>
-          <td>${item.summary || '-'}</td>
-        `;
-        tbody.appendChild(tr);
-      });
+      if (selectedCandidate && !currentItems.some(it => deriveCandidateLabel(it) === selectedCandidate)) {
+        selectedCandidate = null;
+        document.getElementById('selectedCandidateNote').textContent = '';
+      }
+
+      renderCandidatesFromItems(currentItems);
+      renderRows(currentItems);
     }
 
     document.getElementById('scanDate').addEventListener('change', loadItems);

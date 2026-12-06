@@ -1,17 +1,24 @@
 ﻿from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import BackgroundTasks, FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import requests
 
-from app.db import init_db, email_exists, insert_tracked_email, list_tracked_emails
+from app.classifier import classify_and_extract
+from app.db import email_exists, init_db, insert_tracked_email, list_tracked_emails
 from app.gmail_client import (
     connect_new_google_account,
-    list_connected_accounts,
     fetch_messages_for_account,
+    list_connected_accounts,
 )
-from app.classifier import classify_and_extract
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+TEMPLATES_DIR = BASE_DIR / "templates"
 
 
 def _sync_single_account(email: str, max_results: int, scan_date: str | None) -> dict:
@@ -43,7 +50,7 @@ def _sync_single_account(email: str, max_results: int, scan_date: str | None) ->
         record["account_email"] = email
         record["received_date"] = msg["received_date"]
         insert_tracked_email(record)
-        if record["category"] in ("Interview", "Offer"):
+        if record["category"] in ("Interview", "Offer", "Documents"):
             matched += 1
     return {"fetched": len(messages), "new": new_processed, "matched": matched, "warning": None}
 
@@ -92,7 +99,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Email Interview & Offer Tracker", lifespan=lifespan)
-templates = Jinja2Templates(directory="app/templates")
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -119,6 +128,7 @@ def connect_account():
             )
         }
 
+
 @app.get("/api/items")
 def get_items(
     category: str | None = Query(default=None),
@@ -142,6 +152,7 @@ def get_items(
             it for it in items
             if needle in (it.get("subject") or "").lower()
             or needle in (it.get("company") or "").lower()
+            or needle in (it.get("candidate_name") or "").lower()
             or needle in (it.get("sender") or "").lower()
             or needle in (it.get("summary") or "").lower()
         ]

@@ -1,6 +1,10 @@
 ﻿import base64
 from datetime import datetime, timedelta
+import html as _html
+import json
+import os as _os
 from pathlib import Path
+import re
 from urllib.parse import urlencode
 
 from google.auth.transport.requests import Request
@@ -55,9 +59,6 @@ def list_connected_accounts() -> list[str]:
             pass
 
     return accounts
-
-
-import json
 
 
 def _get_client_config() -> dict:
@@ -189,6 +190,161 @@ def _format_received_date(detail: dict, fallback_date: str | None = None) -> str
     return datetime.now().strftime("%Y-%m-%d")
 
 
+def _strip_html_to_lines(text: str) -> list[str]:
+    if not text:
+        return []
+    cleaned = _html.unescape(text)
+    cleaned = re.sub(r"<style[^>]*>.*?</style>", " ", cleaned, flags=re.S | re.I)
+    cleaned = re.sub(r"<script[^>]*>.*?</script>", " ", cleaned, flags=re.S | re.I)
+    cleaned = re.sub(r"<br\s*/?>", "\n", cleaned, flags=re.I)
+    cleaned = re.sub(r"</(div|p|tr|li|h[1-6]|blockquote)>", "\n", cleaned, flags=re.I)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    lines = []
+    for raw_line in cleaned.splitlines():
+        line = re.sub(r"\s+", " ", raw_line).strip()
+        if line:
+            lines.append(line)
+    return lines
+
+
+def _parse_sender_field(raw_from: str) -> tuple[str, str]:
+    """Returns (display_name, email_address) from a From header/line."""
+    val = (raw_from or "").strip()
+    if not val:
+        return ("", "")
+
+    match = re.match(r'^"?([^"<>]*?)"?\s*<([^<>@\s]+@[^<>@\s]+)>\s*$', val)
+    if match:
+        name = re.sub(r"\s+", " ", match.group(1)).strip().strip('"').strip("'")
+        email = match.group(2).strip().lower()
+        return (name, email)
+
+    email_match = re.search(r"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})", val)
+    email = email_match.group(1).strip().lower() if email_match else ""
+    name_part = re.sub(r"<[^>]*>", "", val)
+    if email:
+        name_part = name_part.replace(email, "")
+    name_part = re.sub(r"\s+", " ", name_part).strip(" \"'<>()[]")
+    return (name_part, email)
+
+
+def _humanize_email_local_part(email_addr: str) -> str:
+    if not email_addr or "@" not in email_addr:
+        return ""
+    local = email_addr.split("@", 1)[0]
+    local = re.sub(r"[._-]+", " ", local)
+    local = re.sub(r"\d+", " ", local)
+    local = re.sub(r"\s+", " ", local).strip()
+    return local.title() if local else ""
+
+
+def _company_from_email_domain(email_addr: str) -> str:
+    if not email_addr or "@" not in email_addr:
+        return ""
+    domain = email_addr.split("@", 1)[1].lower().strip()
+    free_providers = {
+        "gmail.com",
+        "googlemail.com",
+        "yahoo.com",
+        "yahoo.co.in",
+        "outlook.com",
+        "hotmail.com",
+        "live.com",
+        "icloud.com",
+        "proton.me",
+        "protonmail.com",
+        "rediffmail.com",
+    }
+    if domain in free_providers:
+        return ""
+
+    parts = [p for p in domain.split(".") if p and p not in {"com", "in", "co", "org", "net", "edu", "ac", "gov"}]
+    if not parts:
+        return ""
+    # Skip common generic subdomains like mail, hr, careers, talent, recruit
+    generic_subs = {"mail", "email", "hr", "careers", "career", "jobs", "talent", "recruit", "recruitment", "noreply", "no-reply"}
+    filtered = [p for p in parts if p not in generic_subs]
+    target = filtered[0] if filtered else parts[0]
+    return target.replace("-", " ").replace("_", " ").title()
+
+
+def _extract_forwarded_from_line(body_text: str) -> str:
+    lines = _strip_html_to_lines(body_text)
+    if not lines:
+        return ""
+
+    fwd_marker_idx = None
+    for idx, line in enumerate(lines):
+        if re.search(r"-{2,}\s*forwarded message\s*-{2,}", line, re.I) or re.match(
+            r"^begin forwarded message\s*:?$", line, re.I
+        ):
+            fwd_marker_idx = idx
+            break
+
+    search_lines = lines[fwd_marker_idx + 1 : fwd_marker_idx + 12] if fwd_marker_idx is not None else lines[:20]
+    for line in search_lines:
+        m = re.match(r"^(?:from|sender)\s*:\s*(.+)$", line, re.I)
+        if m:
+            candidate_raw = m.group(1).strip()
+            # Avoid matching "From: <student@gmail.com>" if it's the forwarding wrapper itself
+            return candidate_raw
+
+    return ""
+
+
+def _extract_company_and_candidate(
+    outer_sender: str,
+    subject: str,
+    snippet: str,
+    body_text: str,
+    connected_account: str = "",
+) -> dict[str, str | bool]:
+    outer_name, outer_email = _parse_sender_field(outer_sender)
+    forwarded_from_raw = _extract_forwarded_from_line(body_text)
+    fwd_name, fwd_email = _parse_sender_field(forwarded_from_raw)
+
+    is_forwarded = bool(forwarded_from_raw) or bool(
+        re.match(r"^(?:fwd?|fw)\s*:\s*", (subject or "").strip(), re.I)
+    ) or bool(re.search(r"-{2,}\s*forwarded message\s*-{2,}", body_text or "", re.I))
+
+    # Candidate identification:
+    # When forwarded through a student account, outer_sender is typically the student account.
+    candidate_name = outer_name or _humanize_email_local_part(outer_email) or _humanize_email_local_part(connected_account)
+    candidate_email = outer_email or (connected_account or "").strip().lower()
+
+    # Original Company identification:
+    company = ""
+    if fwd_name or fwd_email:
+        domain_company = _company_from_email_domain(fwd_email)
+        if domain_company:
+            company = domain_company
+        elif fwd_name:
+            company = fwd_name
+        elif fwd_email:
+            company = _humanize_email_local_part(fwd_email)
+    else:
+        outer_domain_company = _company_from_email_domain(outer_email)
+        if outer_domain_company:
+            company = outer_domain_company
+        elif outer_name:
+            company = outer_name
+        elif outer_email:
+            company = _humanize_email_local_part(outer_email)
+
+    if not company:
+        company = "Unknown Sender"
+
+    if not candidate_name:
+        candidate_name = "Unknown Candidate"
+
+    return {
+        "company": company,
+        "candidate_name": candidate_name,
+        "candidate_email": candidate_email,
+        "is_forwarded": is_forwarded,
+    }
+
+
 def fetch_messages_for_account(email: str, max_results: int = 100, scan_date: str | None = None) -> list[dict]:
     access_token = _get_access_token_for_account(email)
     headers = {"Authorization": f"Bearer {access_token}"}
@@ -238,10 +394,22 @@ def fetch_messages_for_account(email: str, max_results: int = 100, scan_date: st
         snippet = detail.get("snippet") or ""
         body_text = _extract_body_text(payload)
 
+        extracted = _extract_company_and_candidate(
+            outer_sender=sender,
+            subject=subject,
+            snippet=snippet,
+            body_text=body_text,
+            connected_account=email,
+        )
+
         fetched.append({
             "message_id": detail.get("id", msg["id"]),
             "subject": subject,
             "sender": sender,
+            "company": extracted["company"],
+            "candidate_name": extracted["candidate_name"],
+            "candidate_email": extracted["candidate_email"],
+            "is_forwarded": extracted["is_forwarded"],
             "snippet": snippet,
             "body_text": body_text,
             "received_date": received_date,
@@ -249,7 +417,6 @@ def fetch_messages_for_account(email: str, max_results: int = 100, scan_date: st
 
     return fetched
 
-import os as _os
 
 def _hydrate_tokens_from_env() -> None:
     raw_json = (_os.getenv("GMAIL_TOKENS_JSON") or "").strip()
@@ -269,5 +436,6 @@ def _hydrate_tokens_from_env() -> None:
         if not dest.exists():
             content = payload if isinstance(payload, str) else json.dumps(payload)
             dest.write_text(content, encoding="utf-8")
+
 
 _hydrate_tokens_from_env()

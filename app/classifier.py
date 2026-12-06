@@ -35,7 +35,7 @@ def classify_and_extract(msg: dict) -> dict:
     subject = msg.get("subject", "(No Subject)")
     sender = msg.get("sender", "(Unknown Sender)")
     snippet = msg.get("snippet", "")
-    body = msg.get("body", "")
+    body = msg.get("body_text") or msg.get("body") or ""
     combined = f"{subject}\n{snippet}\n{body}".lower()
 
     offer_keywords = [
@@ -58,6 +58,22 @@ def classify_and_extract(msg: dict) -> dict:
         "coding test",
         "interview call",
     ]
+    document_keywords = [
+        "submit documents",
+        "submit your documents",
+        "upload documents",
+        "send documents",
+        "documents required",
+        "document verification",
+        "bgv",
+        "background verification",
+        "onboarding documents",
+        "pan card",
+        "aadhaar",
+        "marksheets",
+        "degree certificate",
+        "relieving letter",
+    ]
     noise_keywords = [
         "job alert",
         "jobs matching",
@@ -71,12 +87,15 @@ def classify_and_extract(msg: dict) -> dict:
 
     if any(k in combined for k in offer_keywords) and not any(k in combined for k in noise_keywords):
         category = "Offer"
+    elif any(k in combined for k in document_keywords) and not any(k in combined for k in noise_keywords):
+        category = "Documents"
     elif any(k in combined for k in interview_keywords) and not any(k in combined for k in noise_keywords):
         category = "Interview"
     else:
         category = "Other"
 
-    company = _extract_company(sender, subject)
+    extracted_company = (msg.get("company") or "").strip()
+    company = extracted_company if extracted_company and extracted_company != "Unknown Sender" else _extract_company(sender, subject)
     key_date = _extract_key_date(f"{subject} {snippet}")
     summary = (snippet or body or subject).strip().replace("\n", " ")[:220]
 
@@ -84,8 +103,11 @@ def classify_and_extract(msg: dict) -> dict:
         "message_id": msg.get("message_id", ""),
         "subject": subject,
         "sender": sender,
-        "category": category,
         "company": company,
+        "candidate_name": (msg.get("candidate_name") or "").strip(),
+        "candidate_email": (msg.get("candidate_email") or "").strip(),
+        "is_forwarded": bool(msg.get("is_forwarded", False)),
+        "category": category,
         "role": "",
         "key_date": key_date,
         "summary": summary,
