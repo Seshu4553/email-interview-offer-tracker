@@ -48,6 +48,7 @@ def classify_and_extract(msg: dict) -> dict:
         "congratulations on your offer",
     ]
     interview_keywords = [
+        "interview",
         "interview invite",
         "interview invitation",
         "interview scheduled",
@@ -57,6 +58,9 @@ def classify_and_extract(msg: dict) -> dict:
         "assessment link",
         "coding test",
         "interview call",
+        "mock interview",
+        "round 1",
+        "round 2",
     ]
     document_keywords = [
         "submit documents",
@@ -80,22 +84,25 @@ def classify_and_extract(msg: dict) -> dict:
         "apply now",
         "new jobs for you",
         "unsubscribe",
-        "ipo is live",
-        "payment due",
-        "overdue",
     ]
 
-    if any(k in combined for k in offer_keywords) and not any(k in combined for k in noise_keywords):
+    is_noise = any(k in combined for k in noise_keywords)
+
+    if not is_noise and any(k in combined for k in offer_keywords):
         category = "Offer"
-    elif any(k in combined for k in document_keywords) and not any(k in combined for k in noise_keywords):
+    elif not is_noise and any(k in combined for k in document_keywords):
         category = "Documents"
-    elif any(k in combined for k in interview_keywords) and not any(k in combined for k in noise_keywords):
+    elif not is_noise and any(k in combined for k in interview_keywords):
         category = "Interview"
     else:
         category = "Other"
 
     extracted_company = (msg.get("company") or "").strip()
-    company = extracted_company if extracted_company and extracted_company != "Unknown Sender" else _extract_company(sender, subject)
+    company = (
+        extracted_company
+        if extracted_company and extracted_company != "Unknown Sender"
+        else _extract_company(sender, subject)
+    )
     key_date = _extract_key_date(f"{subject} {snippet}")
     summary = (snippet or body or subject).strip().replace("\n", " ")[:220]
 
