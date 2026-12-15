@@ -1,5 +1,6 @@
 ﻿from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import asynccontextmanager
+import logging
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, Query, Request
@@ -16,6 +17,8 @@ from app.gmail_client import (
     list_connected_accounts,
 )
 
+logger = logging.getLogger("tracker.sync")
+
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
@@ -23,7 +26,11 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 
 def _sync_single_account(email: str, max_results: int, scan_date: str | None) -> dict:
     try:
-        messages = fetch_messages_for_account(email=email, max_results=max_results, scan_date=scan_date)
+        messages = fetch_messages_for_account(
+            email=email,
+            max_results=max_results,
+            scan_date=scan_date,
+        )
     except requests.HTTPError as e:
         code = e.response.status_code if e.response is not None else "HTTP"
         return {
@@ -52,44 +59,61 @@ def _sync_single_account(email: str, max_results: int, scan_date: str | None) ->
         insert_tracked_email(record)
         if record["category"] in ("Interview", "Offer", "Documents"):
             matched += 1
-    return {"fetched": len(messages), "new": new_processed, "matched": matched, "warning": None}
-
-
-def _execute_sync(scan_date: str | None = None, accounts: str | None = None) -> dict:
-    all_accounts = list_connected_accounts()
-    if not all_accounts:
-        return {"error": "No Google account connected yet. Click '+ Connect Google Account' first."}
-
-    if accounts:
-        requested = [a.strip() for a in accounts.split(",") if a.strip()]
-        target_accounts = [a for a in all_accounts if a in requested]
-        if not target_accounts:
-            return {"error": "Selected account(s) not found in connected accounts."}
-    else:
-        target_accounts = all_accounts
-
-    total_fetched = 0
-    total_new = 0
-    total_matched = 0
-    warnings = []
-
-    with ThreadPoolExecutor(max_workers=15) as pool:
-        futures = [pool.submit(_sync_single_account, acc, 100, scan_date) for acc in target_accounts]
-        for fut in as_completed(futures):
-            res = fut.result()
-            total_fetched += res["fetched"]
-            total_new += res["new"]
-            total_matched += res["matched"]
-            if res.get("warning"):
-                warnings.append(res["warning"])
 
     return {
-        "accounts_scanned": len(target_accounts),
-        "fetched": total_fetched,
-        "new_processed": total_new,
-        "interview_or_offer_found": total_matched,
-        "warnings": warnings,
+        "fetched": len(messages),
+        "new": new_processed,
+        "matched": matched,
+        "warning": None,
     }
+
+
+def _execute_sync(scan_date: str | None = None, accounts: str | None = None) -> None:
+    try:
+        all_accounts = list_connected_accounts()
+        if not all_accounts:
+            logger.warning("Sync skipped: no Google account connected.")
+            return
+
+        if accounts:
+            requested = [a.strip() for a in accounts.split(",") if a.strip()]
+            target_accounts = [a for a in all_accounts if a in requested]
+            if not target_accounts:
+                logger.warning("Sync skipped: selected account(s) not found.")
+                return
+        else:
+            target_accounts = all_accounts
+
+        total_fetched = 0
+        total_new = 0
+        total_matched = 0
+        warnings = []
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futures = [
+                pool.submit(_sync_single_account, acc, 100, scan_date)
+                for acc in target_accounts
+            ]
+            for fut in as_completed(futures):
+                res = fut.result()
+                total_fetched += res["fetched"]
+                total_new += res["new"]
+                total_matched += res["matched"]
+                if res.get("warning"):
+                    warnings.append(res["warning"])
+
+        logger.info(
+            "Sync finished: accounts=%s fetched=%s new=%s matched=%s warnings=%s",
+            len(target_accounts),
+            total_fetched,
+            total_new,
+            total_matched,
+            len(warnings),
+        )
+        for w in warnings:
+            logger.warning("Sync warning: %s", w)
+    except Exception as e:
+        logger.exception("Background sync failed: %s", e)
 
 
 @asynccontextmanager
@@ -106,7 +130,16 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html", context={"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"request": request},
+    )
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 @app.get("/api/accounts")
@@ -149,7 +182,8 @@ def get_items(
     if q and q.strip():
         needle = q.strip().lower()
         items = [
-            it for it in items
+            it
+            for it in items
             if needle in (it.get("subject") or "").lower()
             or needle in (it.get("company") or "").lower()
             or needle in (it.get("candidate_name") or "").lower()
@@ -167,7 +201,4 @@ def sync_now(
     accounts: str | None = Query(default=None),
 ):
     background_tasks.add_task(_execute_sync, scan_date, accounts)
-    return {
-        "status": "sync_started",
-        "message": "Background sync triggered successfully.",
-    }
+    return {"status": "ok"}
